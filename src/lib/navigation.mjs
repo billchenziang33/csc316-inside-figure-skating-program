@@ -23,14 +23,14 @@ export function readRoute(hash) {
     if (validOccurrence.test(id)) route.elementId = id;
     return route;
   }
-  const stage = stages.some(s => s.id === requested) || requested === 'chart-detail' || requested === 'guide' ? requested : 'story';
+  const stage = stages.some(s => s.id === requested) || requested === 'chart-detail' || requested === 'guide' || requested === 'library' || requested === 'program' ? requested : 'story';
   const route = { stage, chart: chartIds.includes(view) ? view : 'S12' };
   const id = stage === 'chart-detail' ? occurrence : view;
-  if (['workspace', 'movement', 'chart-detail'].includes(stage) && validOccurrence.test(id)) route.elementId = id;
+  if (['workspace', 'movement', 'chart-detail', 'program'].includes(stage) && validOccurrence.test(id)) route.elementId = id;
   return route;
 }
 export function routeHash(stage, view, elementId) {
-  const path = ['workspace', 'movement'].includes(stage) ? [stage, elementId] : [stage, view, elementId];
+  const path = ['workspace', 'movement', 'program'].includes(stage) ? [stage, elementId] : [stage, view, elementId];
   const safe = readRoute(`#${path.join('/')}`);
   const detail = safe.panel === 'protocol' ? 'protocol' : safe.chart;
   const parts = [safe.stage];

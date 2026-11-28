@@ -1,11 +1,9 @@
 <script>
-	import { onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import SkatingIntro from './SkatingIntro.svelte';
 	import JumpScrub from './JumpScrub.svelte';
 	import JumpCompare from './JumpCompare.svelte';
-	import MoveLibrary from './MoveLibrary.svelte';
 	import ScoreCharts from './ScoreCharts.svelte';
-	import ProgramReader from './ProgramReader.svelte';
 	import ScoreStory from '../ScoreStory.svelte';
 	import MotionOverlay from '../MotionOverlay.svelte';
 	import { CHARACTERS, bestCleanJump, skaterRoster, storyFacts } from '../data/story-facts.mjs';
@@ -13,7 +11,8 @@
 
 	// The whole project on one page: the jump, all 190 elements, the codes, the 3D library,
 	// the charts and one program at a time.
-	let { data = null, catalog = null, onStep = () => {} } = $props();
+	// onRead opens the "Read one program" page at an element.
+	let { data = null, catalog = null, onStep = () => {}, onRead = () => {} } = $props();
 
 	let elements = $derived(data?.elements ?? []);
 	let segments = $derived(data?.segments ?? []);
@@ -44,27 +43,21 @@
 		elementId = jump.id;
 	}
 	$effect(() => { if (elementId === null && openingJump) pickSkater(openingJump.skater); });
-	// Counts arrivals in "Read one program" from a dot or a chart, so the chosen element can greet the reader.
-	let arrival = $state(0);
-
-	async function read(id) {
+	// A dot or a chart point opens that element on the "Read one program" page.
+	function read(id) {
 		const row = byId.get(id);
 		if (!row) return;
 		rank = row.final_rank;
 		segment = row.segment;
 		elementId = row.id;
-		await tick();
-		document.getElementById('program')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-		arrival += 1;
+		onRead(id, true);
 	}
 
 	const LINKS = [
 		{ id: 'intro', label: 'The basics' },
 		{ id: 'top', label: 'The jump' },
 		{ id: 'all', label: 'All 190' },
-		{ id: 'moves', label: '3D library' },
 		{ id: 'scores', label: 'Scores' },
-		{ id: 'program', label: 'One program' }
 	];
 	let active = $state('intro');
 	let menuOpen = $state(false);
@@ -99,7 +92,8 @@
 		{/each}
 	</ul>
 	<a class="pill ghost press" href="#guide" onclick={(event) => { event.preventDefault(); menuOpen = false; onStep('guide'); }}>Score sheet guide</a>
-	<a class="pill press" href="#moves">Watch in 3D</a>
+	<a class="pill ghost press" href="#program" onclick={(event) => { event.preventDefault(); menuOpen = false; onRead(elementId); }}>Read one program</a>
+	<a class="pill press" href="#library" onclick={(event) => { event.preventDefault(); menuOpen = false; onStep('library'); }}>3D Library</a>
 </nav>
 
 <SkatingIntro {elements} {segments} />
@@ -118,11 +112,7 @@
 	<ScoreStory {elements} {segments} onOpen={read} />
 </section>
 
-<MoveLibrary {catalog} {elements} onPlay={(asset) => (overlay = asset)} onBrowse={() => onStep('movement')} />
-
 <ScoreCharts {elements} {segments} {skater} {segment} selectedId={elementId} onSelect={read} />
-
-<ProgramReader {segments} {elements} {catalog} {arrival} bind:rank bind:segment bind:elementId onPlay={(asset) => (overlay = asset)} />
 
 <section class="takeaway" aria-labelledby="takeaway-heading">
 	<h2 id="takeaway-heading">Difficulty sets the ceiling.<br /><span>Execution decides how much of it you keep.</span></h2>

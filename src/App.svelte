@@ -12,6 +12,8 @@
 	import BaseVsPanel from './lib/charts/BaseVsPanel.svelte';
 
 	import MotionOverlay from './lib/MotionOverlay.svelte';
+	import MoveLibrary from './lib/home/MoveLibrary.svelte';
+	import ProgramReader from './lib/home/ProgramReader.svelte';
 	import ElementPrimer from './lib/ElementPrimer.svelte';
 	import { elementTip } from './lib/tooltip.mjs';
 	import { describeElement, MARKS } from './lib/data/element-glossary.mjs';
@@ -52,7 +54,7 @@
 			// Legacy links have no occurrence in the URL. Remember their selection for Back.
 			history.replaceState({ evidenceElementId: selectedElement?.id }, '', location.href);
 		}
-		history.pushState(hash === '#guide' && activeStage === 'story' ? { fromStory: true } : null, '', hash);
+		history.pushState(PAGES.some((page) => hash.split('/')[0] === `#${page}`) && activeStage === 'story' ? { fromStory: true } : null, '', hash);
 		syncRoute();
 	}
 
@@ -68,8 +70,21 @@
 		else scrollToStep(storySteps, activeChart, { behavior: 'instant', focus: false });
 		return true;
 	}
-	// The score-sheet guide is its own page. Leaving it returns the reader to where they were in the story.
+	// The score-sheet guide and the 3D library are pages of their own, opened from the top bar.
+	// Leaving one returns the reader to where they were in the story.
+	const PAGES = ['guide', 'library', 'program'];
 	let storyScroll = 0;
+	let libraryMotion = $state(null);
+	// "Read one program" opens at an element: the one the reader clicked, or their current pick.
+	// A click on a dot or chart point also makes that element glow once on arrival.
+	let arrival = $state(0);
+	function openProgram(id, fromDot = false) {
+		const row = data?.elements.find((e) => e.id === id);
+		if (row) { selectedRank = row.final_rank; selectedSegment = row.segment; selectedElementId = row.id; }
+		storyScroll = window.scrollY;
+		go('program');
+		if (fromDot) arrival += 1;
+	}
 	async function leaveGuide() {
 		if (history.state?.fromStory) { history.back(); return; }
 		await go('story');
@@ -78,7 +93,7 @@
 		const was = activeStage;
 		syncRoute();
 		tick().then(() => {
-			if (was === 'guide' && activeStage === 'story' && storyScroll) window.scrollTo({ top: storyScroll, behavior: 'instant' });
+			if (PAGES.includes(was) && activeStage === 'story' && storyScroll) window.scrollTo({ top: storyScroll, behavior: 'instant' });
 			else revealStoryStep();
 		});
 	}
@@ -156,7 +171,7 @@
 <svelte:head><title>Inside a Figure-Skating Program · Beijing 2022</title></svelte:head>
 <a class="skip-link" href="#main-content" onclick={(event) => { event.preventDefault(); document.getElementById('main-content')?.focus(); }}>Skip to content</a>
 <div class="app-shell">
-  {#if activeStage !== 'story' && activeStage !== 'guide'}
+  {#if activeStage !== 'story' && !PAGES.includes(activeStage)}
   <nav class="stage-nav" aria-label="Story steps">
     <button class="brand" onclick={() => go('story')}>Inside the Program <small>Beijing 2022, men’s singles</small></button>
     <ol>{#each stages as stage, i}<li><button aria-label={`${i+1} ${stage.label}`} aria-current={stageIndex === i ? 'step' : undefined} onclick={() => go(stage.id)}><span>{i+1}</span><b>{stage.label}</b></button></li>{/each}</ol>
@@ -166,7 +181,19 @@
   <main id="main-content" tabindex="-1">
   {#if activeStage === 'story'}
 	{#if loadError}<p class="error story-error" role="alert">Could not load program data: {loadError}</p>{/if}
-	<HomePage {data} catalog={motionCatalog} onStep={(stage) => { if (stage === 'guide') storyScroll = window.scrollY; go(stage); }} />
+	<HomePage {data} catalog={motionCatalog} onStep={(stage) => { if (PAGES.includes(stage)) storyScroll = window.scrollY; go(stage); }} onRead={openProgram} />
+  {:else if activeStage === 'program'}
+  <section class="guide-page library-page">
+    <button class="text-button guide-back" onclick={leaveGuide}>← Back to the story</button>
+    {#if data}<ProgramReader page segments={data.segments} elements={allElements} catalog={motionCatalog} {arrival} bind:rank={selectedRank} bind:segment={selectedSegment} bind:elementId={selectedElementId} onPlay={(asset) => (libraryMotion = asset)} />{/if}
+  </section>
+  {#if libraryMotion}<MotionOverlay motion={libraryMotion} onClose={() => (libraryMotion = null)} />{/if}
+  {:else if activeStage === 'library'}
+  <section class="guide-page library-page">
+    <button class="text-button guide-back" onclick={leaveGuide}>← Back to the story</button>
+    <MoveLibrary page catalog={motionCatalog} elements={allElements} onPlay={(asset) => (libraryMotion = asset)} onBrowse={() => go('movement')} />
+  </section>
+  {#if libraryMotion}<MotionOverlay motion={libraryMotion} onClose={() => (libraryMotion = null)} />{/if}
   {:else if activeStage === 'guide'}
   <section class="guide-page" aria-labelledby="stage-heading">
     <button class="text-button guide-back" onclick={leaveGuide}>← Back to the story</button>
@@ -311,7 +338,7 @@
   </section>
   {/if}
   </main>
-  {#if activeStage !== 'story'}
+  {#if activeStage !== 'story' && !PAGES.includes(activeStage)}
   <nav class="step-controls" aria-label="Step navigation">
     <button class="secondary" disabled={stageIndex === 0} onclick={() => go(stages[Math.max(0,stageIndex-1)].id)}>← Previous</button>
     <button class="step-current" disabled aria-current="step"><span>{stageIndex+1} / {stages.length}</span><b>{stages[stageIndex]?.label}</b></button>

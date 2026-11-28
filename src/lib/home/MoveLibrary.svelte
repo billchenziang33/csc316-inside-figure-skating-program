@@ -5,7 +5,8 @@
 	import { arrive, leave } from '../motion.mjs';
 
 	// The 3D movement library, inline: pick an element type and its model plays on the big screen.
-	let { catalog = null, elements = [], onPlay = () => {}, onBrowse = () => {} } = $props();
+	// On its own page (`page`), its heading is the page's h1.
+	let { catalog = null, elements = [], onPlay = () => {}, onBrowse = () => {}, page = false } = $props();
 
 	const KINDS = [
 		{ key: 'jump', label: 'Jumps' },
@@ -43,9 +44,9 @@
 
 </script>
 
-<section class="library" id="moves" aria-labelledby="moves-heading">
+<section class="library" class:page id="moves" aria-labelledby={page ? 'stage-heading' : 'moves-heading'}>
 	<div class="intro">
-		<h2 id="moves-heading">Every element, in 3D.</h2>
+		{#if page}<h1 id="stage-heading" tabindex="-1">Every element, in 3D.</h1>{:else}<h2 id="moves-heading">Every element, in 3D.</h2>{/if}
 		<p>Explore 50 simulated movements. Choose a move, then drag to rotate the view.</p>
 	</div>
 
@@ -101,8 +102,10 @@
 
 <style>
 	.library { padding:clamp(6rem, 16vh, 10rem) clamp(1rem, 4vw, 2rem) clamp(4rem, 10vh, 6rem); max-width:1240px; margin:0 auto; scroll-margin-top:52px; }
+	.library.page { padding-top:1.5rem; }
+	h1:focus { outline:none; }
 	.intro { text-align:center; max-width:46rem; margin:0 auto 2.25rem; }
-	h2 { margin:0 0 1rem; font:700 clamp(2.5rem, 5.6vw, 4.5rem)/1.04 var(--display); letter-spacing:-.04em; }
+	h2, h1 { margin:0 0 1rem; font:700 clamp(2.5rem, 5.6vw, 4.5rem)/1.04 var(--display); letter-spacing:-.04em; }
 	.intro p { margin:0; color:var(--muted); font-size:clamp(1.1rem, 1.6vw, 1.32rem); line-height:1.42; font-weight:500; }
 
 	.tabs { display:flex; width:max-content; max-width:100%; margin:0 auto 1.5rem; padding:4px; gap:2px; background:var(--card-strong); border-radius:980px; overflow-x:auto; }

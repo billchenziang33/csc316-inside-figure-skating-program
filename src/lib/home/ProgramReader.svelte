@@ -18,7 +18,9 @@
 		segment = $bindable('SP'),
 		elementId = $bindable(null),
 		arrival = 0,
-		onPlay = () => {}
+		onPlay = () => {},
+		// On its own page, its heading is the page's h1.
+		page = false
 	} = $props();
 
 	const fmt = (n) => (n ?? 0).toFixed(2);
@@ -55,9 +57,9 @@
 	});
 </script>
 
-<section class="reader" id="program" aria-labelledby="program-heading">
+<section class="reader" class:page id="program" aria-labelledby={page ? 'stage-heading' : 'program-heading'}>
 	<div class="intro">
-		<h2 id="program-heading">Read one program.</h2>
+		{#if page}<h1 id="stage-heading" tabindex="-1">Read one program.</h1>{:else}<h2 id="program-heading">Read one program.</h2>{/if}
 		<p>Pick a skater, then choose an element to see how it scored.</p>
 	</div>
 
@@ -151,7 +153,9 @@
 <style>
 	.reader { padding:clamp(6rem, 16vh, 10rem) clamp(1rem, 4vw, 2rem) clamp(4rem, 10vh, 6rem); max-width:1240px; margin:0 auto; scroll-margin-top:52px; }
 	.intro { text-align:center; max-width:46rem; margin:0 auto 2.25rem; }
-	h2 { margin:0 0 1rem; font:700 clamp(2.5rem, 5.6vw, 4.5rem)/1.04 var(--display); letter-spacing:-.04em; }
+	h2, h1 { margin:0 0 1rem; font:700 clamp(2.5rem, 5.6vw, 4.5rem)/1.04 var(--display); letter-spacing:-.04em; }
+	h1:focus { outline:none; }
+	.reader.page { padding-top:1.5rem; }
 	.intro p { margin:0; color:var(--muted); font-size:clamp(1.1rem, 1.6vw, 1.32rem); line-height:1.42; font-weight:500; }
 
 	.controls { display:flex; flex-wrap:wrap; align-items:end; justify-content:center; gap:1rem 1.5rem; margin-bottom:1.5rem; }
