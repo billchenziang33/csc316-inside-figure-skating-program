@@ -1,12 +1,12 @@
 <script>
 	import { onMount, tick } from 'svelte';
+	import SkatingIntro from './SkatingIntro.svelte';
 	import JumpScrub from './JumpScrub.svelte';
 	import JumpCompare from './JumpCompare.svelte';
 	import MoveLibrary from './MoveLibrary.svelte';
 	import ScoreCharts from './ScoreCharts.svelte';
 	import ProgramReader from './ProgramReader.svelte';
 	import ScoreStory from '../ScoreStory.svelte';
-	import ElementPrimer from '../ElementPrimer.svelte';
 	import MotionOverlay from '../MotionOverlay.svelte';
 	import { CHARACTERS, bestCleanJump, skaterRoster, storyFacts } from '../data/story-facts.mjs';
 	import { resolveMotion } from '../data/motion-reference.mjs';
@@ -59,14 +59,14 @@
 	}
 
 	const LINKS = [
+		{ id: 'intro', label: 'The basics' },
 		{ id: 'top', label: 'The jump' },
 		{ id: 'all', label: 'All 190' },
-		{ id: 'codes', label: 'The codes' },
 		{ id: 'moves', label: '3D library' },
 		{ id: 'scores', label: 'Scores' },
 		{ id: 'program', label: 'One program' }
 	];
-	let active = $state('top');
+	let active = $state('intro');
 	let menuOpen = $state(false);
 	let nav = $state();
 	let menuButton = $state();
@@ -89,7 +89,7 @@
 <svelte:window onkeydown={closeMenu} onpointerdown={closeMenu} />
 
 <nav class="localnav" aria-label="Sections" bind:this={nav}>
-	<a class="title" href="#top" onclick={() => (menuOpen = false)}>Inside the Program</a>
+	<a class="title" href="#intro" onclick={() => (menuOpen = false)}>Inside the Program</a>
 	<button class="menu" bind:this={menuButton} aria-expanded={menuOpen} aria-controls="localnav-links" aria-label="Sections" onclick={() => (menuOpen = !menuOpen)}>
 		<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg>
 	</button>
@@ -98,8 +98,11 @@
 			<li><a href={`#${link.id}`} aria-current={active === link.id ? 'location' : undefined} onclick={() => (menuOpen = false)}>{link.label}</a></li>
 		{/each}
 	</ul>
+	<a class="pill ghost press" href="#guide" onclick={(event) => { event.preventDefault(); menuOpen = false; onStep('guide'); }}>Score sheet guide</a>
 	<a class="pill press" href="#moves">Watch in 3D</a>
 </nav>
+
+<SkatingIntro {elements} {segments} />
 
 <div id="top">
 	<JumpScrub {roster} skater={openingSkater} jump={openingJump} asset={openingAsset} onPick={pickSkater} />
@@ -113,13 +116,6 @@
 		<p>Uno and Brown are two dots. Here are the other {facts.elements - 2}: every element the top ten skated in Beijing, from the official score sheets.</p>
 	</div>
 	<ScoreStory {elements} {segments} onOpen={read} />
-</section>
-
-<section id="codes" class="chapter boxed" aria-labelledby="codes-heading">
-	<div class="lead">
-		<h2 id="codes-heading">Learn to read a score sheet.</h2>
-	</div>
-	<ElementPrimer {elements} />
 </section>
 
 <MoveLibrary {catalog} {elements} onPlay={(asset) => (overlay = asset)} onBrowse={() => onStep('movement')} />
@@ -165,6 +161,8 @@
 	.links a[aria-current] { color:var(--ink); }
 	.pill { padding:.3rem .8rem; border-radius:980px; background:var(--button); color:#fff; font-size:.75rem; white-space:nowrap; transition:background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
 	.pill:hover { background:#0077ed; text-decoration:none; }
+	.pill.ghost { background:none; box-shadow:inset 0 0 0 1px #ffffff40; color:var(--ink); margin-left:-.75rem; }
+	.pill.ghost:hover { background:#ffffff1a; }
 	.menu { display:none; margin-left:auto; width:36px; height:36px; border:0; background:none; cursor:pointer; padding:0; }
 	.menu svg { width:12px; fill:none; stroke:var(--ink); stroke-width:1.6; transition:transform var(--dur) var(--ease); }
 	.menu[aria-expanded=true] svg { transform:rotate(180deg); }
@@ -201,7 +199,7 @@
 		.links.open { opacity:1; visibility:visible; transform:none; transition:opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), visibility 0s; }
 		.links li { opacity:0; transform:translateY(-4px); transition:opacity var(--dur-fast) var(--ease-in), transform var(--dur-fast) var(--ease-in); }
 		.links.open li { opacity:1; transform:none; transition:opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out); }
-		.links.open li:nth-child(2) { transition-delay:25ms; } .links.open li:nth-child(3) { transition-delay:50ms; } .links.open li:nth-child(4) { transition-delay:75ms; } .links.open li:nth-child(5) { transition-delay:100ms; } .links.open li:nth-child(6) { transition-delay:125ms; }
+		.links.open li:nth-child(2) { transition-delay:25ms; } .links.open li:nth-child(3) { transition-delay:50ms; } .links.open li:nth-child(4) { transition-delay:75ms; } .links.open li:nth-child(5) { transition-delay:100ms; } .links.open li:nth-child(6) { transition-delay:125ms; } .links.open li:nth-child(7) { transition-delay:150ms; }
 		.links a { display:block; padding:.85rem 0; font-size:1.05rem; border-bottom:1px solid #ffffff14; }
 		.cols { grid-template-columns:1fr; }
 	}

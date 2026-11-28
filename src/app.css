@@ -250,3 +250,9 @@ footer p { color:var(--muted); font-size:.8rem; margin:.45rem 0 0; }
   .sources footer { flex-direction:column; align-items:start; gap:1rem; }
 }
 @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } *, *::before, *::after { animation-duration:.01ms !important; animation-delay:0s !important; transition-duration:.01ms !important; transition-delay:0s !important; } }
+
+/* The score-sheet guide, a page of its own. */
+.guide-page { max-width:1240px; margin:0 auto; padding:clamp(1.5rem,4vw,3rem) clamp(1rem,4vw,2rem) clamp(4rem,10vh,6rem); }
+.guide-page h1 { margin:1.25rem 0 2.25rem; font:700 clamp(2.5rem, 5.6vw, 4.5rem)/1.04 var(--display); letter-spacing:-.04em; }
+.guide-page h1:focus { outline:none; }
+.guide-page .guide-back { margin-left:0; padding-left:0; font-size:.9rem; }

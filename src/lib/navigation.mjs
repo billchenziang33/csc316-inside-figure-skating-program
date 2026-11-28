@@ -23,7 +23,7 @@ export function readRoute(hash) {
     if (validOccurrence.test(id)) route.elementId = id;
     return route;
   }
-  const stage = stages.some(s => s.id === requested) || requested === 'chart-detail' ? requested : 'story';
+  const stage = stages.some(s => s.id === requested) || requested === 'chart-detail' || requested === 'guide' ? requested : 'story';
   const route = { stage, chart: chartIds.includes(view) ? view : 'S12' };
   const id = stage === 'chart-detail' ? occurrence : view;
   if (['workspace', 'movement', 'chart-detail'].includes(stage) && validOccurrence.test(id)) route.elementId = id;

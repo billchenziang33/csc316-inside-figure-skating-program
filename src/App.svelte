@@ -52,7 +52,7 @@
 			// Legacy links have no occurrence in the URL. Remember their selection for Back.
 			history.replaceState({ evidenceElementId: selectedElement?.id }, '', location.href);
 		}
-		history.pushState(null, '', hash);
+		history.pushState(hash === '#guide' && activeStage === 'story' ? { fromStory: true } : null, '', hash);
 		syncRoute();
 	}
 
@@ -68,7 +68,20 @@
 		else scrollToStep(storySteps, activeChart, { behavior: 'instant', focus: false });
 		return true;
 	}
-	function onRouteChange() { syncRoute(); tick().then(revealStoryStep); }
+	// The score-sheet guide is its own page. Leaving it returns the reader to where they were in the story.
+	let storyScroll = 0;
+	async function leaveGuide() {
+		if (history.state?.fromStory) { history.back(); return; }
+		await go('story');
+	}
+	function onRouteChange() {
+		const was = activeStage;
+		syncRoute();
+		tick().then(() => {
+			if (was === 'guide' && activeStage === 'story' && storyScroll) window.scrollTo({ top: storyScroll, behavior: 'instant' });
+			else revealStoryStep();
+		});
+	}
 	onMount(() => { syncRoute(); window.addEventListener('hashchange', onRouteChange); window.addEventListener('popstate', onRouteChange); return () => { window.removeEventListener('hashchange', onRouteChange); window.removeEventListener('popstate', onRouteChange); }; });
 	let data = $state(null);
 	let motionCatalog = $state(null);
@@ -143,7 +156,7 @@
 <svelte:head><title>Inside a Figure-Skating Program · Beijing 2022</title></svelte:head>
 <a class="skip-link" href="#main-content" onclick={(event) => { event.preventDefault(); document.getElementById('main-content')?.focus(); }}>Skip to content</a>
 <div class="app-shell">
-  {#if activeStage !== 'story'}
+  {#if activeStage !== 'story' && activeStage !== 'guide'}
   <nav class="stage-nav" aria-label="Story steps">
     <button class="brand" onclick={() => go('story')}>Inside the Program <small>Beijing 2022, men’s singles</small></button>
     <ol>{#each stages as stage, i}<li><button aria-label={`${i+1} ${stage.label}`} aria-current={stageIndex === i ? 'step' : undefined} onclick={() => go(stage.id)}><span>{i+1}</span><b>{stage.label}</b></button></li>{/each}</ol>
@@ -153,7 +166,13 @@
   <main id="main-content" tabindex="-1">
   {#if activeStage === 'story'}
 	{#if loadError}<p class="error story-error" role="alert">Could not load program data: {loadError}</p>{/if}
-	<HomePage {data} catalog={motionCatalog} onStep={(stage) => go(stage)} />
+	<HomePage {data} catalog={motionCatalog} onStep={(stage) => { if (stage === 'guide') storyScroll = window.scrollY; go(stage); }} />
+  {:else if activeStage === 'guide'}
+  <section class="guide-page" aria-labelledby="stage-heading">
+    <button class="text-button guide-back" onclick={leaveGuide}>← Back to the story</button>
+    <h1 id="stage-heading" tabindex="-1">Learn to read a score sheet.</h1>
+    {#if loadError}<p class="error" role="alert">Could not load program data: {loadError}</p>{:else if !data}<p class="loading" role="status">Loading official protocol data…</p>{:else}<ElementPrimer elements={allElements} />{/if}
+  </section>
 
   {:else}
   <section class="stage-body" class:expanded={activeStage === 'chart-detail'}>
