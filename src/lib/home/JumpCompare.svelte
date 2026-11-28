@@ -2,7 +2,8 @@
 	import SkaterStage from '../SkaterStage.svelte';
 
 	// Uno's quad flip (fall) next to Brown's triple flip (clean), each with its 3D model looping.
-	let { uno = null, brown = null } = $props();
+	// skater: the reader's pick, whose clean jump the page just showed.
+	let { uno = null, brown = null, skater = '' } = $props();
 	const fmt = (n) => (n ?? 0).toFixed(2);
 	const signed = (n) => `${n < 0 ? '−' : '+'}${fmt(Math.abs(n ?? 0))}`;
 
@@ -15,7 +16,7 @@
 <section class="compare" aria-labelledby="compare-heading">
 	<div class="intro">
 		<h2 id="compare-heading">An easier jump can score more.</h2>
-		<p>Not every jump lands. In the free skate, Shoma Uno fell on a quad flip. Jason Brown did not try a single quad in Beijing. His triple flip is worth less than half of Uno’s quad flip. In the free skate, it still earned more.</p>
+		<p>{#if skater}{skater} landed that jump cleanly.{' '}{/if}But not every jump lands. In the free skate, Shoma Uno fell on a quad flip. Jason Brown did not try a single quad in Beijing. His triple flip is worth less than half of Uno’s quad flip. In the free skate, it still earned more.</p>
 	</div>
 
 	<div class="pair">
