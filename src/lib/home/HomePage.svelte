@@ -1,5 +1,6 @@
 <script>
 	import { onMount, tick } from 'svelte';
+	import SkatingIntro from './SkatingIntro.svelte';
 	import JumpScrub from './JumpScrub.svelte';
 	import JumpCompare from './JumpCompare.svelte';
 	import MoveLibrary from './MoveLibrary.svelte';
@@ -59,6 +60,7 @@
 	}
 
 	const LINKS = [
+		{ id: 'intro', label: 'The basics' },
 		{ id: 'top', label: 'The jump' },
 		{ id: 'all', label: 'All 190' },
 		{ id: 'codes', label: 'The codes' },
@@ -66,7 +68,7 @@
 		{ id: 'scores', label: 'Scores' },
 		{ id: 'program', label: 'One program' }
 	];
-	let active = $state('top');
+	let active = $state('intro');
 	let menuOpen = $state(false);
 	let nav = $state();
 	let menuButton = $state();
@@ -89,7 +91,7 @@
 <svelte:window onkeydown={closeMenu} onpointerdown={closeMenu} />
 
 <nav class="localnav" aria-label="Sections" bind:this={nav}>
-	<a class="title" href="#top" onclick={() => (menuOpen = false)}>Inside the Program</a>
+	<a class="title" href="#intro" onclick={() => (menuOpen = false)}>Inside the Program</a>
 	<button class="menu" bind:this={menuButton} aria-expanded={menuOpen} aria-controls="localnav-links" aria-label="Sections" onclick={() => (menuOpen = !menuOpen)}>
 		<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg>
 	</button>
@@ -100,6 +102,8 @@
 	</ul>
 	<a class="pill press" href="#moves">Watch in 3D</a>
 </nav>
+
+<SkatingIntro {elements} {segments} />
 
 <div id="top">
 	<JumpScrub {roster} skater={openingSkater} jump={openingJump} asset={openingAsset} onPick={pickSkater} />
@@ -201,7 +205,7 @@
 		.links.open { opacity:1; visibility:visible; transform:none; transition:opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), visibility 0s; }
 		.links li { opacity:0; transform:translateY(-4px); transition:opacity var(--dur-fast) var(--ease-in), transform var(--dur-fast) var(--ease-in); }
 		.links.open li { opacity:1; transform:none; transition:opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out); }
-		.links.open li:nth-child(2) { transition-delay:25ms; } .links.open li:nth-child(3) { transition-delay:50ms; } .links.open li:nth-child(4) { transition-delay:75ms; } .links.open li:nth-child(5) { transition-delay:100ms; } .links.open li:nth-child(6) { transition-delay:125ms; }
+		.links.open li:nth-child(2) { transition-delay:25ms; } .links.open li:nth-child(3) { transition-delay:50ms; } .links.open li:nth-child(4) { transition-delay:75ms; } .links.open li:nth-child(5) { transition-delay:100ms; } .links.open li:nth-child(6) { transition-delay:125ms; } .links.open li:nth-child(7) { transition-delay:150ms; }
 		.links a { display:block; padding:.85rem 0; font-size:1.05rem; border-bottom:1px solid #ffffff14; }
 		.cols { grid-template-columns:1fr; }
 	}

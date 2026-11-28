@@ -118,7 +118,7 @@
 	let ring = $derived(Math.min(1, Math.max(0, turns) / (totalTurns || 4)));
 </script>
 
-<section class="scrub" bind:this={section} aria-labelledby="stage-heading">
+<section class="scrub" bind:this={section} aria-labelledby="pick-heading">
 	<div class="pin">
 		<div class="stage" style:transform={place}>
 			<SkaterStage id={modelId} view="angled" preload {frame} onReady={() => (ready = true)} label={`A 3D model of ${article} ${phrase}. Scrolling plays the jump from the approach to the landing.`} onFrame={(m) => { segmentTurns = m.turns ?? 0; }} />
@@ -127,8 +127,8 @@
 
 		<header class="hero" style={veil(heroOpacity)} style:transform={`translateY(${(-progress * 220).toFixed(1)}px)`}>
 			<p class="eyebrow">Beijing 2022. Men’s singles. The final top ten.</p>
-			<h1 id="stage-heading" tabindex="-1">What turns a skating move into points?</h1>
-			<p class="hero-sub">Pick a skater, then scroll to watch their best clean jump.</p>
+			<h2 class="title" id="pick-heading">Pick a skater.</h2>
+			<p class="hero-sub">Then keep scrolling to watch their best clean jump earn its points.</p>
 			<div class="roster" role="group" aria-label="Choose a skater">
 				{#each roster as entry (entry.skater)}
 					<button class="press" aria-pressed={entry.skater === skater} onclick={() => pick(entry.skater)}>
@@ -190,8 +190,7 @@
 	.hero > :nth-child(4) { animation-delay:270ms; }
 	@keyframes hero-in { from { opacity:0; transform:translateY(14px); } }
 	.eyebrow { margin:0 0 1rem; color:var(--muted); font-size:clamp(1rem, 1.6vw, 1.3rem); font-weight:600; letter-spacing:-.01em; }
-	h1 { text-wrap:balance; margin:0 auto; max-width:13ch; font:700 clamp(2.8rem, 7vw, 6rem)/1.02 var(--display); letter-spacing:-.045em; color:var(--ink); }
-	h1:focus { outline:none; }
+	.title { text-wrap:balance; margin:0 auto; max-width:13ch; font:700 clamp(2.8rem, 7vw, 6rem)/1.02 var(--display); letter-spacing:-.045em; color:var(--ink); }
 	.hero-sub { margin:1.2rem auto 0; max-width:34rem; color:var(--muted); font-size:clamp(1.05rem, 1.7vw, 1.35rem); line-height:1.4; font-weight:500; }
 
 	.roster { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:.5rem; max-width:62rem; margin:1.6rem auto 0; }
