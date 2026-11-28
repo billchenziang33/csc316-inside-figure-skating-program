@@ -21,8 +21,8 @@
 			</div>
 		</div>
 	{/each}
-	<div class="legend"><span><i class="tes-key"></i>Technical element score (TES)</span><span><i class="tss-key"></i>Total segment score (TSS)</span></div>
-	<p class="note">TSS includes TES, program components, and deductions; it is not an independent score.</p>
+	<div class="legend"><span><i class="tes-key"></i>Technical elements (TES)</span><span><i class="tss-key"></i>Program total (TSS)</span></div>
+	<p class="note">The gap between the two bars is the program components, minus any deductions.</p>
 </div>
 
 <style>

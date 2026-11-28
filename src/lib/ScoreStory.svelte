@@ -4,13 +4,16 @@
 	import { CHARACTERS, ELEMENT_GROUPS, opensWithQuad, storyFacts } from './data/story-facts.mjs';
 	import { arrive, leave } from './motion.mjs';
 
-	let { elements = [], segments = [], onOpen = () => {} } = $props();
+	// skater: the reader's pick, whose elements close the story; jumpId: the jump they watched.
+	let { elements = [], segments = [], skater = '', jumpId = null, onOpen = () => {} } = $props();
 
 	const { unoShort, unoFree, brownFree, hanyuFree } = CHARACTERS;
 	const facts = $derived(storyFacts(elements, segments));
 	const byId = $derived(new Map(elements.map((element) => [element.id, element])));
 	const fmt = (n) => n.toFixed(2);
 	const programName = (segment) => (segment === 'SP' ? 'Short program' : 'Free skate');
+	let mineIds = $derived(elements.filter((e) => e.skater === skater).map((e) => e.id));
+	let mineGained = $derived(elements.filter((e) => e.skater === skater && e.goe > 0).length);
 
 	// ── Steps ────────────────────────────────────────────────────────────────
 	// layout: where the dots go · show: which dots are lit · color: what the colour means
@@ -22,39 +25,21 @@
 			text: `<p>Each dot is one element the top ten performed in Beijing: <b>${facts.elements}</b> in all, sorted by kind and by score.</p><p><span class="chip jump">${facts.groups.jump} jumps</span> <span class="chip spin">${facts.groups.spin} spins</span> <span class="chip step">${facts.groups.step_sequence} step sequences</span> <span class="chip choreo">${facts.groups.choreographic_sequence} choreographic sequences</span></p>`
 		},
 		{
-			key: 'scatter', layout: 'scatter', show: 'all', color: 'type', notes: [unoFree, brownFree],
+			key: 'gains', layout: 'scatter', show: 'all', color: 'goe', notes: [unoFree, brownFree],
 			label: 'Base value and final score, all elements',
-			text: `<p>Now every dot moves to its <b>base value</b> (across) and its <b>final score</b> (up).</p><p>On the dashed line, the judges added nothing. Above it, they added points. Below it, they took points away.</p>`
-		},
-		{
-			key: 'gains', layout: 'scatter', show: 'all', color: 'goe',
-			label: 'Did execution add or take away points?',
-			text: `<p>Most moves gain. <span class="chip gain">${facts.gained} of ${facts.elements}</span> scored above their base value.</p><p>Only <span class="chip loss">${facts.lost}</span> lost points.</p>`
-		},
-		{
-			key: 'quads', layout: 'scatter', show: 'quads', color: 'goe',
-			label: 'Jumps that start with a quad',
-			text: `<p><span class="chip loss">${facts.quadsLost} of ${facts.quads}</span> jumps that start with a quad lost points. For all other jumps, it was ${facts.otherJumpsLost} of ${facts.otherJumps}.</p>`
-		},
-		{
-			key: 'hanyu', layout: 'scatter', show: 'quads', color: 'goe', notes: [hanyuFree],
-			label: 'Jumps that start with a quad',
-			text: `<p>One of them: <span class="chip char">Yuzuru Hanyu</span> tried a <b>quad Axel</b>, a jump no skater had ever landed in competition.</p><p>The judges ruled it short of four and a half turns. It earned <b>5.00</b>.</p>`
+			text: `<p>Now every dot moves to its <b>base value</b> (across) and its <b>final score</b> (up). On the dashed line, the judges added nothing.</p><p>Most moves gain: <span class="chip gain">${facts.gained} of ${facts.elements}</span> scored above their base value. Only <span class="chip loss">${facts.lost}</span> lost points, like Uno’s quad flip.</p>`
 		},
 		{
 			key: 'upsets', layout: 'scatter', show: 'jumps', color: 'goe', notes: [unoFree, brownFree],
 			label: 'All 100 jumps',
-			text: `<p>Among jumps with different base values, the easier jump scored more in <b>${facts.upsets.toLocaleString('en')} of ${facts.pairs.toLocaleString('en')}</b> pairs, about 1 in 6.</p>`
+			text: `<p>Uno and Brown were not a one-off. Compare any two jumps with different base values: the easier jump scored more in <b>${facts.upsets.toLocaleString('en')} of ${facts.pairs.toLocaleString('en')}</b> pairs, about 1 in 6.</p>`
 		},
 		{
-			key: 'program', layout: 'scatter', show: 'all', color: 'type',
-			label: 'Base value and final score, all elements',
-			text: `<p>Element points made up about <b>${Math.round(facts.tesShare * 100)}%</b> of the total. <b>Program components</b> add points for the skating as a whole, and deductions can lower the total.</p>`
-		},
-		{
-			key: 'end', layout: 'scatter', show: 'all', color: 'goe',
-			label: 'Hover a dot for details. Click to read it.',
-			text: `<p>Hover over a dot for details. Select it to see the element in its program.</p>`
+			key: 'yours', layout: 'scatter', show: mineIds, color: 'goe', notes: jumpId && mineIds.includes(jumpId) ? [jumpId] : [],
+			label: skater ? `${skater}’s ${mineIds.length} elements` : 'Hover a dot for details. Click to read it.',
+			text: skater
+				? `<p>Here are <b>${skater}’s</b> ${mineIds.length} elements. <span class="chip gain">${mineGained} of ${mineIds.length}</span> gained points.</p><p>Hover over a dot for details. Select it to read it in its program.</p>`
+				: `<p>Hover over a dot for details. Select it to read it in its program.</p>`
 		}
 	]);
 
@@ -135,7 +120,7 @@
 		const onBase = step.base?.includes(id);
 		const score = onBase ? e.base_value : e.panel_element_score;
 		const right = x(e.base_value) < (plot.left + plot.right) / 2 + 80 || !wide;
-		return { id, x: x(e.base_value) + (right ? 14 : -14), y: y(score) + 4, anchor: right ? 'start' : 'end', name: NAMES[id], value: onBase ? `${fmt(e.base_value)} base` : fmt(e.panel_element_score) };
+		return { id, x: x(e.base_value) + (right ? 14 : -14), y: y(score) + 4, anchor: right ? 'start' : 'end', name: id === jumpId ? `${e.skater.split(' ').at(-1)} ${e.element_code_raw}, the jump you watched` : NAMES[id], value: onBase ? `${fmt(e.base_value)} base` : fmt(e.panel_element_score) };
 	}).filter(Boolean));
 	let arrows = $derived((step.arrows ?? []).map((id) => {
 		const e = byId.get(id);

@@ -19,39 +19,18 @@
 	let byId = $derived(new Map(elements.map((e) => [e.id, e])));
 	let facts = $derived(storyFacts(elements, segments));
 
-	// The program read in "Read one program"; dots and charts elsewhere on the page can choose it.
-	// It starts on the opening skater's best clean jump, and follows whoever the reader picks there.
-	let rank = $state(1);
-	let segment = $state('FS');
-	let elementId = $state(null);
-	let skater = $derived(segments.find((s) => s.final_rank === rank)?.skater ?? '');
 	let overlay = $state(null);
 
-	// The opening: the reader's chosen skater (the gold medallist until they pick) and that skater's best clean jump.
+	// The reader's chosen skater (the gold medallist until they pick) and that skater's best clean jump.
+	// Every later section follows this pick, and "Read one program" opens at that jump.
 	let roster = $derived(skaterRoster(segments));
 	let pickedSkater = $state('');
 	let openingSkater = $derived(pickedSkater || roster[0]?.skater || '');
 	let openingJump = $derived(bestCleanJump(elements, openingSkater));
 	let openingAsset = $derived(resolveMotion(catalog, openingJump)?.asset ?? null);
-	// Picking a skater also opens their program, with the same jump selected, in "Read one program".
-	function pickSkater(name) {
-		pickedSkater = name;
-		const jump = bestCleanJump(elements, name);
-		if (!jump) return;
-		rank = jump.final_rank;
-		segment = jump.segment;
-		elementId = jump.id;
-	}
-	$effect(() => { if (elementId === null && openingJump) pickSkater(openingJump.skater); });
+	function pickSkater(name) { pickedSkater = name; }
 	// A dot or a chart point opens that element on the "Read one program" page.
-	function read(id) {
-		const row = byId.get(id);
-		if (!row) return;
-		rank = row.final_rank;
-		segment = row.segment;
-		elementId = row.id;
-		onRead(id, true);
-	}
+	function read(id) { if (byId.has(id)) onRead(id, true); }
 
 	const LINKS = [
 		{ id: 'intro', label: 'The basics' },
@@ -92,7 +71,7 @@
 		{/each}
 	</ul>
 	<a class="pill ghost press" href="#guide" onclick={(event) => { event.preventDefault(); menuOpen = false; onStep('guide'); }}>Score sheet guide</a>
-	<a class="pill ghost press" href="#program" onclick={(event) => { event.preventDefault(); menuOpen = false; onRead(elementId); }}>Read one program</a>
+	<a class="pill ghost press" href="#program" onclick={(event) => { event.preventDefault(); menuOpen = false; onRead(openingJump?.id); }}>Read one program</a>
 	<a class="pill press" href="#library" onclick={(event) => { event.preventDefault(); menuOpen = false; onStep('library'); }}>3D Library</a>
 </nav>
 
@@ -102,21 +81,21 @@
 	<JumpScrub {roster} skater={openingSkater} jump={openingJump} asset={openingAsset} onPick={pickSkater} />
 </div>
 
-<JumpCompare uno={byId.get(CHARACTERS.unoFree)} brown={byId.get(CHARACTERS.brownFree)} />
+<JumpCompare uno={byId.get(CHARACTERS.unoFree)} brown={byId.get(CHARACTERS.brownFree)} skater={openingSkater} />
 
 <section id="all" class="chapter" aria-labelledby="all-heading">
 	<div class="lead">
 		<h2 id="all-heading">Now look at all {facts.elements}.</h2>
-		<p>Uno and Brown are two dots. Here are the other {facts.elements - 2}: every element the top ten skated in Beijing, from the official score sheets.</p>
+		<p>Was that a one-off? Uno and Brown are two dots. Here are the other {facts.elements - 2}: every element the top ten skated in Beijing, from the official score sheets.</p>
 	</div>
-	<ScoreStory {elements} {segments} onOpen={read} />
+	<ScoreStory {elements} {segments} skater={openingSkater} jumpId={openingJump?.id} onOpen={read} />
 </section>
 
-<ScoreCharts {elements} {segments} {skater} {segment} selectedId={elementId} onSelect={read} />
+<ScoreCharts {elements} {segments} skater={openingSkater} selectedId={openingJump?.id} onSelect={read} />
 
 <section class="takeaway" aria-labelledby="takeaway-heading">
 	<h2 id="takeaway-heading">Difficulty sets the ceiling.<br /><span>Execution decides how much of it you keep.</span></h2>
-	<p>{facts.gained} of {facts.elements} elements gained points from the judges. But {facts.quadsLost} of {facts.quads} quad jumps lost points, and in {facts.upsets.toLocaleString('en')} of {facts.pairs.toLocaleString('en')} pairs of jumps, the easier jump scored more.</p>
+	<p>Hard jumps raise what a skater can earn. Clean skating decides what they actually get. That is why a fully rotated triple, landed well, can beat a fallen quad.</p>
 </section>
 
 <footer class="colophon">
