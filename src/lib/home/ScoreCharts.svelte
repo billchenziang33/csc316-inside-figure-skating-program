@@ -137,6 +137,8 @@
 	.card .you { color:var(--ink); font-weight:500; padding-left:.8rem; border-left:2px solid var(--ice); }
 
 	.graphic { position:sticky; top:52px; height:calc(100vh - 52px); height:calc(100svh - 52px); display:flex; align-items:center; }
+	/* The charts' footnotes are left out here; the step text explains each chart. They still show on the step-by-step pages. */
+	.canvas :global(.foot), .canvas :global(.note) { display:none; }
 	.canvas { width:100%; min-width:0; padding:clamp(1.25rem, 2.5vw, 2.25rem); background:var(--card); border-radius:28px; overflow-x:auto; overflow-y:hidden; }
 
 	@media (max-width: 1040px) {

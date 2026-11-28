@@ -1,5 +1,4 @@
 <script>
-	import { onMount } from 'svelte';
 	import SkatingIntro from './SkatingIntro.svelte';
 	import JumpScrub from './JumpScrub.svelte';
 	import JumpCompare from './JumpCompare.svelte';
@@ -31,48 +30,13 @@
 	function pickSkater(name) { pickedSkater = name; }
 	// A dot or a chart point opens that element on the "Read one program" page.
 	function read(id) { if (byId.has(id)) onRead(id, true); }
-
-	const LINKS = [
-		{ id: 'intro', label: 'The basics' },
-		{ id: 'top', label: 'The jump' },
-		{ id: 'all', label: 'All 190' },
-		{ id: 'scores', label: 'Scores' },
-	];
-	let active = $state('intro');
-	let menuOpen = $state(false);
-	let nav = $state();
-	let menuButton = $state();
-	// The phone menu closes with Escape or a tap anywhere else, and gives focus back to its button.
-	function closeMenu(event) {
-		if (!menuOpen) return;
-		if (event.type === 'keydown') { if (event.key !== 'Escape') return; menuButton?.focus(); }
-		else if (nav?.contains(event.target)) return;
-		menuOpen = false;
-	}
-	onMount(() => {
-		const observer = new IntersectionObserver((entries) => {
-			for (const entry of entries) if (entry.isIntersecting) active = entry.target.id;
-		}, { rootMargin: '-45% 0px -50% 0px' });
-		for (const { id } of LINKS) { const node = document.getElementById(id); if (node) observer.observe(node); }
-		return () => observer.disconnect();
-	});
 </script>
 
-<svelte:window onkeydown={closeMenu} onpointerdown={closeMenu} />
-
-<nav class="localnav" aria-label="Sections" bind:this={nav}>
-	<a class="title" href="#intro" onclick={() => (menuOpen = false)}>Inside the Program</a>
-	<button class="menu" bind:this={menuButton} aria-expanded={menuOpen} aria-controls="localnav-links" aria-label="Sections" onclick={() => (menuOpen = !menuOpen)}>
-		<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg>
-	</button>
-	<ul id="localnav-links" class="links" class:open={menuOpen}>
-		{#each LINKS as link (link.id)}
-			<li><a href={`#${link.id}`} aria-current={active === link.id ? 'location' : undefined} onclick={() => (menuOpen = false)}>{link.label}</a></li>
-		{/each}
-	</ul>
-	<a class="pill ghost press" href="#guide" onclick={(event) => { event.preventDefault(); menuOpen = false; onStep('guide'); }}>Score sheet guide</a>
-	<a class="pill ghost press" href="#program" onclick={(event) => { event.preventDefault(); menuOpen = false; onRead(openingJump?.id); }}>Read one program</a>
-	<a class="pill press" href="#library" onclick={(event) => { event.preventDefault(); menuOpen = false; onStep('library'); }}>3D Library</a>
+<nav class="localnav" aria-label="Pages">
+	<a class="title" href="#intro">Inside the Program</a>
+	<a class="pill ghost push press" href="#guide" onclick={(event) => { event.preventDefault(); onStep('guide'); }}>Score sheet guide</a>
+	<a class="pill ghost press" href="#program" onclick={(event) => { event.preventDefault(); onRead(openingJump?.id); }}>Read one program</a>
+	<a class="pill press" href="#library" onclick={(event) => { event.preventDefault(); onStep('library'); }}>3D Library</a>
 </nav>
 
 <SkatingIntro {elements} {segments} />
@@ -95,7 +59,6 @@
 
 <section class="takeaway" aria-labelledby="takeaway-heading">
 	<h2 id="takeaway-heading">Difficulty sets the ceiling.<br /><span>Execution decides how much of it you keep.</span></h2>
-	<p>Hard jumps raise what a skater can earn. Clean skating decides what they actually get. That is why a fully rotated triple, landed well, can beat a fallen quad.</p>
 </section>
 
 <footer class="colophon">
@@ -124,17 +87,11 @@
 	.localnav { position:sticky; top:0; z-index:20; height:52px; display:flex; align-items:center; gap:1.5rem; padding:0 max(1rem, calc((100vw - 1240px) / 2 + 1rem)); background:#000000b8; border-bottom:1px solid #ffffff1f; backdrop-filter:saturate(180%) blur(20px); -webkit-backdrop-filter:saturate(180%) blur(20px); margin-bottom:-52px; }
 	.title { color:var(--ink); font:600 1.3rem var(--display); letter-spacing:-.02em; white-space:nowrap; }
 	.title:hover { text-decoration:none; }
-	.links { display:flex; gap:1.4rem; list-style:none; margin:0 0 0 auto; padding:0; }
-	.links a { color:var(--muted); font-size:.75rem; letter-spacing:-.01em; white-space:nowrap; transition:color var(--dur) var(--ease); }
-	.links a:hover { color:var(--ink); text-decoration:none; }
-	.links a[aria-current] { color:var(--ink); }
 	.pill { padding:.3rem .8rem; border-radius:980px; background:var(--button); color:#fff; font-size:.75rem; white-space:nowrap; transition:background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
 	.pill:hover { background:#0077ed; text-decoration:none; }
 	.pill.ghost { background:none; box-shadow:inset 0 0 0 1px #ffffff40; color:var(--ink); margin-left:-.75rem; }
 	.pill.ghost:hover { background:#ffffff1a; }
-	.menu { display:none; margin-left:auto; width:36px; height:36px; border:0; background:none; cursor:pointer; padding:0; }
-	.menu svg { width:12px; fill:none; stroke:var(--ink); stroke-width:1.6; transition:transform var(--dur) var(--ease); }
-	.menu[aria-expanded=true] svg { transform:rotate(180deg); }
+	.pill.push { margin-left:auto; }
 
 	.chapter { scroll-margin-top:52px; }
 	.lead { text-align:center; max-width:46rem; margin:0 auto; padding:clamp(6rem, 16vh, 10rem) clamp(1rem, 4vw, 2rem) clamp(1rem, 4vh, 2rem); }
@@ -144,9 +101,8 @@
 	.boxed .lead { padding-bottom:2.25rem; }
 
 	.takeaway { max-width:1000px; margin:0 auto; padding:clamp(8rem, 24vh, 14rem) clamp(1rem, 4vw, 2rem); text-align:center; }
-	.takeaway h2 { margin:0 0 2rem; font:700 clamp(2.6rem, 6.4vw, 5.5rem)/1.04 var(--display); letter-spacing:-.045em; }
+	.takeaway h2 { margin:0; font:700 clamp(2.6rem, 6.4vw, 5.5rem)/1.04 var(--display); letter-spacing:-.045em; }
 	.takeaway h2 span { color:var(--muted); }
-	.takeaway p { margin:0 auto; max-width:40rem; color:var(--muted); font-size:clamp(1.05rem, 1.5vw, 1.25rem); line-height:1.5; }
 
 	.colophon { display:block; max-width:1240px; margin:0 auto; padding:2.5rem clamp(1rem, 4vw, 2rem) 3rem; border-top:1px solid var(--line); color:var(--muted); font-size:.8rem; line-height:1.6; }
 	.cols { display:grid; grid-template-columns:2fr 1fr; gap:2rem 4rem; }
@@ -161,15 +117,9 @@
 	@media (max-width: 900px) {
 		.localnav { gap:.75rem; }
 		.title { font-size:1.1rem; }
-		.menu { display:grid; place-items:center; }
-		/* The menu drops down from under the bar; its links follow a beat later, top to bottom. */
-		.links { display:flex; position:absolute; top:52px; left:0; right:0; flex-direction:column; gap:0; padding:.5rem 1.25rem 1.25rem; background:#000000f2; border-bottom:1px solid #ffffff1f;
-			opacity:0; visibility:hidden; transform:translateY(-8px); transition:opacity var(--dur-fast) var(--ease-in), transform var(--dur-fast) var(--ease-in), visibility 0s var(--dur-fast); }
-		.links.open { opacity:1; visibility:visible; transform:none; transition:opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), visibility 0s; }
-		.links li { opacity:0; transform:translateY(-4px); transition:opacity var(--dur-fast) var(--ease-in), transform var(--dur-fast) var(--ease-in); }
-		.links.open li { opacity:1; transform:none; transition:opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out); }
-		.links.open li:nth-child(2) { transition-delay:25ms; } .links.open li:nth-child(3) { transition-delay:50ms; } .links.open li:nth-child(4) { transition-delay:75ms; } .links.open li:nth-child(5) { transition-delay:100ms; } .links.open li:nth-child(6) { transition-delay:125ms; } .links.open li:nth-child(7) { transition-delay:150ms; }
-		.links a { display:block; padding:.85rem 0; font-size:1.05rem; border-bottom:1px solid #ffffff14; }
+		.pill { padding:.3rem .6rem; font-size:.7rem; }
+		.pill.ghost { margin-left:-.4rem; }
+		.pill.push { margin-left:auto; }
 		.cols { grid-template-columns:1fr; }
 	}
 </style>
