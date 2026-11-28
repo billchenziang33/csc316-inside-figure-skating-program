@@ -7,7 +7,6 @@
 	import ScoreCharts from './ScoreCharts.svelte';
 	import ProgramReader from './ProgramReader.svelte';
 	import ScoreStory from '../ScoreStory.svelte';
-	import ElementPrimer from '../ElementPrimer.svelte';
 	import MotionOverlay from '../MotionOverlay.svelte';
 	import { CHARACTERS, bestCleanJump, skaterRoster, storyFacts } from '../data/story-facts.mjs';
 	import { resolveMotion } from '../data/motion-reference.mjs';
@@ -63,7 +62,6 @@
 		{ id: 'intro', label: 'The basics' },
 		{ id: 'top', label: 'The jump' },
 		{ id: 'all', label: 'All 190' },
-		{ id: 'codes', label: 'The codes' },
 		{ id: 'moves', label: '3D library' },
 		{ id: 'scores', label: 'Scores' },
 		{ id: 'program', label: 'One program' }
@@ -100,6 +98,7 @@
 			<li><a href={`#${link.id}`} aria-current={active === link.id ? 'location' : undefined} onclick={() => (menuOpen = false)}>{link.label}</a></li>
 		{/each}
 	</ul>
+	<a class="pill ghost press" href="#guide" onclick={(event) => { event.preventDefault(); menuOpen = false; onStep('guide'); }}>Score sheet guide</a>
 	<a class="pill press" href="#moves">Watch in 3D</a>
 </nav>
 
@@ -117,13 +116,6 @@
 		<p>Uno and Brown are two dots. Here are the other {facts.elements - 2}: every element the top ten skated in Beijing, from the official score sheets.</p>
 	</div>
 	<ScoreStory {elements} {segments} onOpen={read} />
-</section>
-
-<section id="codes" class="chapter boxed" aria-labelledby="codes-heading">
-	<div class="lead">
-		<h2 id="codes-heading">Learn to read a score sheet.</h2>
-	</div>
-	<ElementPrimer {elements} />
 </section>
 
 <MoveLibrary {catalog} {elements} onPlay={(asset) => (overlay = asset)} onBrowse={() => onStep('movement')} />
@@ -169,6 +161,8 @@
 	.links a[aria-current] { color:var(--ink); }
 	.pill { padding:.3rem .8rem; border-radius:980px; background:var(--button); color:#fff; font-size:.75rem; white-space:nowrap; transition:background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
 	.pill:hover { background:#0077ed; text-decoration:none; }
+	.pill.ghost { background:none; box-shadow:inset 0 0 0 1px #ffffff40; color:var(--ink); margin-left:-.75rem; }
+	.pill.ghost:hover { background:#ffffff1a; }
 	.menu { display:none; margin-left:auto; width:36px; height:36px; border:0; background:none; cursor:pointer; padding:0; }
 	.menu svg { width:12px; fill:none; stroke:var(--ink); stroke-width:1.6; transition:transform var(--dur) var(--ease); }
 	.menu[aria-expanded=true] svg { transform:rotate(180deg); }
