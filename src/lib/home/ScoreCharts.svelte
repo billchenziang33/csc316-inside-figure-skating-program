@@ -13,68 +13,36 @@
 	// and each following the skater the reader picked at the top of the page.
 	let { elements = [], segments = [], skater = '', selectedId = null, onSelect = () => {} } = $props();
 
-	const fmt = (n) => (n ?? 0).toFixed(2);
 	const count = (rows, test) => rows.filter(test).length;
 
 	let jumps = $derived(elements.filter((e) => e.element_group === 'jump'));
 	let levelled = $derived(levelledElements(elements));
 	let programs = $derived(segments.filter((s) => s.skater === skater));
 
-	// The picked skater's own numbers, for the text beside each chart.
-	let mine = $derived.by(() => {
-		const own = elements.filter((e) => e.skater === skater);
-		const ownJumps = own.filter((e) => e.element_group === 'jump').sort((a, b) => (a.segment === b.segment ? a.element_order - b.element_order : a.segment === 'SP' ? -1 : 1));
-		const quads = ownJumps.filter(opensWithQuad);
-		const sp = programs.find((p) => p.segment === 'SP');
-		const fs = programs.find((p) => p.segment === 'FS');
-		const levels = levelledElements(own);
-		return {
-			jumpCodes: ownJumps.map((e) => e.element_code_raw),
-			toeLoops: ownJumps.reduce((n, e) => n + (e.element_code_raw.match(/\dT/g)?.length ?? 0), 0),
-			jumps: ownJumps.length,
-			jumpsGained: count(ownJumps, (e) => e.goe > 0),
-			quads: quads.length,
-			quadsLost: count(quads, (e) => e.goe < 0),
-			levels: levels.length,
-			level4: count(levels, (e) => e.level === 4),
-			sp, fs,
-			total: (sp?.segment_score_TSS ?? 0) + (fs?.segment_score_TSS ?? 0)
-		};
-	});
 	let quadsLost = $derived(count(jumps.filter(opensWithQuad), (e) => e.goe < 0));
 	let quads = $derived(count(jumps, opensWithQuad));
 	let othersLost = $derived(count(jumps.filter((e) => !opensWithQuad(e)), (e) => e.goe < 0));
 
 	let steps = $derived([
 		{
-			chart: 'S01', kicker: '1 · The choices',
-			title: 'Which jumps do skaters choose?',
-			body: `Every program allows the same number of jumps, so skaters compete on which ones they pick. The toe loop is the favourite: it is the easiest jump to add to the end of a combination.`,
-			you: `${skater} jumped ${mine.jumpCodes.join(', ')}. That includes ${mine.toeLoops} toe loop${mine.toeLoops === 1 ? '' : 's'}.`
+			chart: 'S01', title: 'Which jumps do skaters choose?',
+			body: `Every program allows the same number of jumps, so skaters compete on which ones they pick. The toe loop is the favourite: it is the easiest jump to add to the end of a combination.`
 		},
 		{
-			chart: 'S02', kicker: '2 · The risk',
-			title: 'Are more turns always better?',
-			body: `More turns mean a higher base value, but also more ways to go wrong. Points below the zero line lost points with the judges. ${quadsLost} of ${quads} jumps that started with a quad did, against ${othersLost} of ${jumps.length - quads} other jumps.`,
-			you: mine.quads ? `${skater} tried ${mine.quads} quad${mine.quads === 1 ? '' : 's'}${mine.quadsLost ? `, and lost points on ${mine.quadsLost}.` : ' and lost points on none.'}` : `${skater} did not try a quad.`
+			chart: 'S02', title: 'Are more turns always better?',
+			body: `More turns mean a higher base value, but also more ways to go wrong. Points below the zero line lost points with the judges. ${quadsLost} of ${quads} jumps that started with a quad did, against ${othersLost} of ${jumps.length - quads} other jumps.`
 		},
 		{
-			chart: 'S15', kicker: '3 · The payoff',
-			title: 'Did the jumps pay off?',
-			body: 'Each dot is one jump: its base value across, its final score up. Above the dashed line, the judges added points (GOE). Below it, they took points away.',
-			you: `${mine.jumpsGained} of ${skater}’s ${mine.jumps} jumps gained points. The ringed dot is the jump you watched. Select any dot to read it in its program.`
+			chart: 'S15', title: 'Did the jumps pay off?',
+			body: 'Each dot is one jump: its base value across, its final score up. Above the dashed line, the judges added points (GOE). Below it, they took points away. The ringed dot is the jump you watched.'
 		},
 		{
-			chart: 'S06', kicker: '4 · Beyond the jumps',
-			title: 'What about spins and steps?',
-			body: 'Spins and step sequences are not counted in turns. Instead the technical panel gives them a level from 1 to 4, and a higher level is worth more. Judges still add or take away points for how well they were done.',
-			you: `${mine.level4} of ${skater}’s ${mine.levels} spins and step sequences reached level 4.`
+			chart: 'S06', title: 'What about spins and steps?',
+			body: 'Spins and step sequences are not counted in turns. Instead the technical panel gives them a level from 1 to 4, and a higher level is worth more. Judges still add or take away points for how well they were done.'
 		},
 		{
-			chart: 'S12', kicker: '5 · The total',
-			title: `How does it all add up for ${skater}?`,
-			body: 'Technical element points are the first bar. Program components, the artistry marks, add the rest, and any deductions come off.',
-			you: mine.sp && mine.fs ? `Short program ${fmt(mine.sp.segment_score_TSS)} plus free skate ${fmt(mine.fs.segment_score_TSS)}: ${fmt(mine.total)} points in all.` : ''
+			chart: 'S12', title: `How does it all add up for ${skater}?`,
+			body: 'Technical element points are the first bar. Program components, the artistry marks, add the rest, and any deductions come off.'
 		}
 	]);
 
@@ -85,7 +53,7 @@
 <section class="charts" id="scores" aria-labelledby="scores-heading">
 	<div class="intro">
 		<h2 id="scores-heading">So what decides a score?</h2>
-		<p>Five questions, five charts. Every chart follows {skater || 'your skater'}.</p>
+		<p>Five questions, five charts. {skater || 'Your skater'} is highlighted along the way.</p>
 	</div>
 
 	<div class="board">
@@ -93,10 +61,8 @@
 			{#each steps as s (s.chart)}
 				<li data-step={s.chart} class:current={s.chart === chart}>
 					<div class="card">
-						<p class="kicker">{s.kicker}</p>
 						<h3 tabindex="-1">{s.title}</h3>
 						<p>{s.body}</p>
-						{#if skater && s.you}<p class="you">{s.you}</p>{/if}
 					</div>
 				</li>
 			{/each}
@@ -130,11 +96,9 @@
 	.steps li:first-child { min-height:60vh; }
 	.card { opacity:.3; transition:opacity var(--dur-slow) var(--ease); }
 	li.current .card { opacity:1; }
-	.kicker { margin:0 0 .5rem; color:var(--blue); font-size:.85rem; font-weight:600; }
 	h3 { margin:0 0 .8rem; font:700 clamp(1.45rem, 2.2vw, 1.9rem)/1.12 var(--display); letter-spacing:-.03em; }
 	h3:focus { outline:none; }
-	.card p:not(.kicker) { margin:0 0 1rem; color:var(--muted); line-height:1.55; }
-	.card .you { color:var(--ink); font-weight:500; padding-left:.8rem; border-left:2px solid var(--ice); }
+	.card p { margin:0 0 1rem; color:var(--muted); line-height:1.55; }
 
 	.graphic { position:sticky; top:52px; height:calc(100vh - 52px); height:calc(100svh - 52px); display:flex; align-items:center; }
 	/* The charts' footnotes are left out here; the step text explains each chart. They still show on the step-by-step pages. */
