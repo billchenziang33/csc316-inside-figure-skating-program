@@ -114,7 +114,6 @@
 		<!-- 1 · Format -->
 		<div class="scene split" style={veil(seen(1))}>
 			<div class="copy">
-				<p class="kicker">1 · The format</p>
 				<h2>Two programs.<br />One medal.</h2>
 				<p>Every skater performs a <b>short program</b> and a <b>free skate</b>. The two scores are added together.</p>
 			</div>
@@ -136,7 +135,6 @@
 		<!-- 2 · Technical + components -->
 		<div class="scene split" style={veil(seen(2))}>
 			<div class="copy">
-				<p class="kicker">2 · The score</p>
 				<h2>Athletics and Art</h2>
 				<p><b class="c-tes">Technical elements</b>: jumps, spins, step sequences<br /><b class="c-pcs">Program components</b>: skating skills, transitions, performance, composition, music interpretation</p>
 			</div>
@@ -159,7 +157,6 @@
 		<!-- 3 · Base value + GOE -->
 		<div class="scene split" style={veil(seen(3))}>
 			<div class="copy">
-				<p class="kicker">3 · One element</p>
 				<h2>Two panels score</h2>
 				<p><b>Base value</b> + <b>Grade of Execution (GOE)</b> by judges.</p>
 			</div>
@@ -179,7 +176,6 @@
 		<!-- 4 · Six jumps -->
 		<div class="scene split" style={veil(seen(4))}>
 			<div class="copy">
-				<p class="kicker">4 · The jumps</p>
 				<h2>Six jumps</h2>
 				<p><b class="toe">Toe jumps</b> vault off the toe pick of the other skate. <b class="edge">Edge jumps</b> spring from the blade alone.</p>
 			</div>
@@ -199,7 +195,6 @@
 		<!-- 5 · Turns -->
 		<div class="scene split" style={veil(seen(5))}>
 			<div class="copy">
-				<p class="kicker">5 · The turns</p>
 				<h2>Every turn counts. The fourth counts most.</h2>
 				<p>A jump can have one to four turns in the air. Points climb much faster than the turns: a quad toe loop is worth more than twice a triple. That is why the best skaters risk quads.</p>
 			</div>
@@ -217,7 +212,6 @@
 		<!-- 6 · Code -->
 		<div class="scene stacked" style={veil(seen(6))}>
 			<div class="copy center">
-				<p class="kicker">6 · The code</p>
 				<h2>Now you can read a score sheet.</h2>
 			</div>
 			<div class="visual code-anatomy" role="img" aria-label="4Lz+3T: a quad Lutz followed by a triple toe loop">
@@ -233,7 +227,6 @@
 		<!-- 7 · Marks -->
 		<div class="scene split" style={veil(seen(7))}>
 			<div class="copy">
-				<p class="kicker">7 · The marks</p>
 				<h2>One small symbol can cost a lot.</h2>
 				<ul class="mark-row in-copy">
 					{#each MARK_ROW as m (m.mark)}<li class:bonus={m.bonus}><b>{m.mark}</b>{m.text}</li>{/each}
@@ -250,7 +243,6 @@
 		<!-- 8 · Hand-off -->
 		<div class="scene stacked handoff" style={veil(seen(8))}>
 			<div class="copy center">
-				<p class="kicker">You know the rules</p>
 				<h2>Now watch them work.</h2>
 				<p>Pick one of the ten best skaters in Beijing and follow their best clean jump, turn by turn, in 3D.</p>
 			</div>
@@ -281,9 +273,8 @@
 	.cue span { width:1px; height:42px; background:linear-gradient(var(--ice), transparent); animation:cue 1.8s var(--ease) infinite; transform-origin:top; }
 	@keyframes cue { 0% { transform:scaleY(0); opacity:1; } 70% { transform:scaleY(1); opacity:1; } 100% { transform:scaleY(1); opacity:0; } }
 
-	.kicker { margin:0 0 .8rem; color:var(--ice); font-size:.9rem; font-weight:600; letter-spacing:.01em; }
 	.copy h2 { text-wrap:balance; margin:0 0 1rem; font:700 clamp(2.2rem, 4.6vw, 4rem)/1.04 var(--display); letter-spacing:-.04em; }
-	.copy p:not(.kicker) { margin:0; color:var(--muted); font-size:clamp(1.02rem, 1.45vw, 1.25rem); line-height:1.5; font-weight:500; max-width:34rem; }
+	.copy p { margin:0; color:var(--muted); font-size:clamp(1.02rem, 1.45vw, 1.25rem); line-height:1.5; font-weight:500; max-width:34rem; }
 	.copy b { color:var(--ink); font-weight:600; }
 	.center { text-align:center; } .center p { margin-inline:auto !important; }
 	.c-tes { color:var(--ice) !important; } .c-pcs { color:var(--gold) !important; }
@@ -369,7 +360,7 @@
 	@media (max-width: 900px) {
 		.split { grid-template-columns:1fr; align-content:center; gap:1.2rem; }
 		.copy h2 { font-size:clamp(1.9rem, 7vw, 2.6rem); }
-		.copy p:not(.kicker) { font-size:.98rem; }
+		.copy p { font-size:.98rem; }
 		.visual { padding:1rem 1.1rem; border-radius:20px; }
 		.jumps li { grid-template-columns:2.2rem 6.5rem 1fr 2.6rem; gap:.5rem; }
 		.turns { height:30vh; }
