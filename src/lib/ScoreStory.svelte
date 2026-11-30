@@ -8,6 +8,14 @@
 	let { elements = [], segments = [], skater = '', jumpId = null, onOpen = () => {} } = $props();
 
 	const { unoShort, unoFree, brownFree, hanyuFree } = CHARACTERS;
+	// These must match the media queries in the styles below.
+	// NARROW: the chart spans the screen. Otherwise the wide layout: the chart beside the cards (this includes
+	// phones turned sideways, which are too short to stack the chart above the cards).
+	// STACKED: an upright phone, where the chart sits above the cards.
+	// SHORT: a sideways phone, where the chart's title and key move over the chart so the cards do not hide them.
+	const NARROW = '(max-width: 899px) and (orientation: portrait), (max-width: 739px)';
+	const STACKED = '(max-width: 899px) and (orientation: portrait)';
+	const SHORT = '(min-width: 740px) and (max-width: 1040px) and (max-height: 500px) and (orientation: landscape)';
 	const facts = $derived(storyFacts(elements, segments));
 	const byId = $derived(new Map(elements.map((element) => [element.id, element])));
 	const fmt = (n) => n.toFixed(2);
@@ -49,9 +57,14 @@
 	// ── Geometry ─────────────────────────────────────────────────────────────
 	let W = $state(1200);
 	let H = $state(800);
-	let wide = $derived(W >= 900);
+	// Read from the same media queries as the styles, so the drawing and the layout always agree.
+	let narrowView = $state(matchMedia(NARROW).matches);
+	let stackedView = $state(matchMedia(STACKED).matches);
+	let shortView = $state(matchMedia(SHORT).matches);
+	let wide = $derived(!narrowView);
 	let plot = $derived(wide
-		? { left: Math.min(Math.max(W * 0.42, 470), W - 420), right: W - 60, top: 120, bottom: H - 90 }
+		? { left: Math.min(Math.max(W * 0.42, 470), W - 420), right: W - 60, top: shortView ? 160 : 120, bottom: H - (shortView ? 60 : 90) }
+		: stackedView ? { left: 52, right: W - 22, top: 156, bottom: H - 60 }
 		: { left: 52, right: W - 22, top: 176, bottom: Math.max(330, H * 0.6) });
 	let x = $derived(scaleLinear().domain([0, 18]).range([plot.left, plot.right]));
 	let y = $derived(scaleLinear().domain([0, 22]).range([plot.bottom, plot.top]));
@@ -60,7 +73,7 @@
 
 	const noise = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 
-	// Unit chart: one block of dots per element group, ten to a row.
+	// Unit chart: one block of dots per element group, ten to a row. Small dots get short labels, so the labels do not run into each other.
 	let units = $derived.by(() => {
 		const perRow = 10;
 		const gap = 2;
@@ -75,7 +88,7 @@
 			const rows = elements.filter((e) => e.element_group === group.key).sort((a, b) => b.panel_element_score - a.panel_element_score);
 			const x0 = left + g * (perRow + gap) * d;
 			rows.forEach((e, i) => spots.set(e.id, { x: x0 + (i % perRow) * d + d / 2, y: top + Math.floor(i / perRow) * d + d / 2 }));
-			labels.push({ key: group.key, x: x0, y: top + 10 * d + 22, text: wide ? `${group.label} ${rows.length}` : `${group.short} ${rows.length}` });
+			labels.push({ key: group.key, x: x0, y: top + 10 * d + 22, text: wide && d >= 10 ? `${group.label} ${rows.length}` : `${group.short} ${rows.length}` });
 		});
 		return { spots, labels, d };
 	});
@@ -119,8 +132,12 @@
 		if (!e) return null;
 		const onBase = step.base?.includes(id);
 		const score = onBase ? e.base_value : e.panel_element_score;
-		const right = x(e.base_value) < (plot.left + plot.right) / 2 + 80 || !wide;
-		return { id, x: x(e.base_value) + (right ? 14 : -14), y: y(score) + 4, anchor: right ? 'start' : 'end', name: id === jumpId ? `${e.skater.split(' ').at(-1)} ${e.element_code_raw}, the jump you watched` : NAMES[id], value: onBase ? `${fmt(e.base_value)} base` : fmt(e.panel_element_score) };
+		const name = id === jumpId ? `${e.skater.split(' ').at(-1)} ${e.element_code_raw}, the jump you watched` : NAMES[id] ?? '';
+		// Wide: labels left of the middle read rightwards. Narrow: every label reads rightwards unless it would run
+		// well off the screen (about 6.4px a character at this size), so the long "jump you watched" label stays
+		// visible. A few pixels past the edge are better than flipping onto another label.
+		const right = wide ? x(e.base_value) < (plot.left + plot.right) / 2 + 80 : x(e.base_value) + 14 + name.length * 6.4 <= W + 4;
+		return { id, x: x(e.base_value) + (right ? 14 : -14), y: y(score) + 4, anchor: right ? 'start' : 'end', name, value: onBase ? `${fmt(e.base_value)} base` : fmt(e.panel_element_score) };
 	}).filter(Boolean));
 	let arrows = $derived((step.arrows ?? []).map((id) => {
 		const e = byId.get(id);
@@ -130,11 +147,26 @@
 	// ── Scroll → active step ─────────────────────────────────────────────────
 	let stepList = $state();
 	onMount(() => {
-		const observer = new IntersectionObserver((entries) => {
-			for (const entry of entries) if (entry.isIntersecting) activeKey = entry.target.dataset.step;
-		}, { rootMargin: '-50% 0px -50% 0px' });
-		stepList?.querySelectorAll('[data-step]').forEach((node) => observer.observe(node));
-		return () => observer.disconnect();
+		// On an upright phone the chart holds the top of the screen and the cards rise in the space below it,
+		// so a step starts when its card reaches three quarters of the way down instead of the middle.
+		const narrow = matchMedia(NARROW);
+		const stacked = matchMedia(STACKED);
+		const short = matchMedia(SHORT);
+		let observer;
+		const watch = () => {
+			narrowView = narrow.matches;
+			stackedView = stacked.matches;
+			shortView = short.matches;
+			observer?.disconnect();
+			observer = new IntersectionObserver((entries) => {
+				for (const entry of entries) if (entry.isIntersecting) activeKey = entry.target.dataset.step;
+			}, { rootMargin: stacked.matches ? '-75% 0px -25% 0px' : '-50% 0px -50% 0px' });
+			stepList?.querySelectorAll('[data-step]').forEach((node) => observer.observe(node));
+		};
+		watch();
+		const queries = [narrow, stacked, short];
+		queries.forEach((query) => query.addEventListener('change', watch));
+		return () => { queries.forEach((query) => query.removeEventListener('change', watch)); observer.disconnect(); };
 	});
 
 	// ── Hover details ────────────────────────────────────────────────────────
@@ -272,9 +304,31 @@
 	.card :global(.chip) { margin-right:.7em; }
 	.card :global(code) { font:inherit; font-weight:600; color:var(--ice); }
 
-	@media (max-width: 899px) {
+	/* Narrow layout (NARROW in the script). */
+	@media (max-width: 899px) and (orientation: portrait), (max-width: 739px) {
 		.steps li { align-items:flex-end; padding-bottom:6vh; justify-content:center; }
 		.card { font-size:1rem; }
 		.graphic-label { top:3.75rem; }
+	}
+
+	/* Wide layout below 900px (a sideways phone or a small window): the chart starts 420px from the right
+	   edge, so the cards stop short of it and its axis numbers. */
+	@media (min-width: 740px) and (max-width: 899px) and (orientation: landscape) {
+		.card { width:calc(100vw - 530px); padding:1.1rem 1.2rem; font-size:1rem; }
+	}
+	/* SHORT in the script: on a sideways phone the cards would hide the chart's title and key at the top left,
+	   so those sit over the chart on the right. */
+	@media (min-width: 740px) and (max-width: 1040px) and (max-height: 500px) and (orientation: landscape) {
+		.graphic-label { top:3.9rem; left:auto; right:1.5rem; justify-items:end; text-align:right; }
+		.legend { justify-content:flex-end; }
+	}
+
+	/* Upright phone: the chart keeps the top of the screen and the cards scroll beneath it, so a card
+	   never covers the dots. Keep this query in step with STACKED in the script. */
+	@media (max-width: 899px) and (orientation: portrait) {
+		.graphic { z-index:3; height:62vh; height:62svh; background:var(--bg); }
+		.steps { margin:0; padding-bottom:30vh; }
+		.steps li { min-height:45vh; min-height:45svh; align-items:flex-start; padding:1rem clamp(1rem, 4vw, 3rem) 0; }
+		.card { width:min(36rem, 100%); padding:1.1rem 1.2rem; }
 	}
 </style>

@@ -37,7 +37,8 @@ export function scrolly(node, options) {
   };
 }
 
-// Below 1040px the chart is pinned on top, so steps activate in the band beneath it.
+// Below 1040px the step-by-step page pins the chart on top, so steps activate in the band beneath it.
+// (The home page shows each chart under its own text there instead.)
 function triggerBand() {
   const height = window.innerHeight;
   const stacked = matchMedia('(max-width: 1040px)').matches;

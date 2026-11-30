@@ -1,4 +1,5 @@
 <script>
+	import { onMount } from 'svelte';
 	import { arrive, leave } from '../motion.mjs';
 	import { scrolly } from '../scrolly.mjs';
 	import { levelledElements } from '../data/derived.mjs';
@@ -48,7 +49,26 @@
 
 	let chart = $state('S01');
 	let step = $derived(steps.find((s) => s.chart === chart) ?? steps[0]);
+
+	// Up to 1040px wide there is no room for a pinned chart beside the text, and a phone is too short to pin
+	// one above it, so each question shows its own chart right under its text. Keep in step with the styles below.
+	let inline = $state(matchMedia('(max-width: 1040px)').matches);
+	onMount(() => {
+		const narrow = matchMedia('(max-width: 1040px)');
+		const follow = () => { inline = narrow.matches; };
+		follow();
+		narrow.addEventListener('change', follow);
+		return () => narrow.removeEventListener('change', follow);
+	});
 </script>
+
+{#snippet chartFor(key)}
+	{#if key === 'S15'}<BaseVsPanel elements={jumps} {selectedId} {onSelect} highlight={skater} fluid={inline} />
+	{:else if key === 'S02'}<RotationGoe {elements} highlight={skater} fluid={inline} />
+	{:else if key === 'S01'}<JumpCounts {elements} />
+	{:else if key === 'S06'}<SpinStepLevels elements={levelled} highlight={skater} fluid={inline} />
+	{:else}<ScoreComparison segments={programs} />{/if}
+{/snippet}
 
 <section class="charts" id="scores" aria-labelledby="scores-heading">
 	<div class="intro">
@@ -64,22 +84,19 @@
 						<h3 tabindex="-1">{s.title}</h3>
 						<p>{s.body}</p>
 					</div>
+					{#if inline}<div class="canvas">{@render chartFor(s.chart)}</div>{/if}
 				</li>
 			{/each}
 		</ol>
-		<div class="graphic">
-			<div class="canvas stack">
-				{#key step.chart}
-					<div in:arrive={{ delay: 80, duration: 320 }} out:leave>
-						{#if step.chart === 'S15'}<BaseVsPanel elements={jumps} {selectedId} {onSelect} highlight={skater} />
-						{:else if step.chart === 'S02'}<RotationGoe {elements} highlight={skater} />
-						{:else if step.chart === 'S01'}<JumpCounts {elements} />
-						{:else if step.chart === 'S06'}<SpinStepLevels elements={levelled} highlight={skater} />
-						{:else}<ScoreComparison segments={programs} />{/if}
-					</div>
-				{/key}
+		{#if !inline}
+			<div class="graphic">
+				<div class="canvas stack">
+					{#key step.chart}
+						<div in:arrive={{ delay: 80, duration: 320 }} out:leave>{@render chartFor(step.chart)}</div>
+					{/key}
+				</div>
 			</div>
-		</div>
+		{/if}
 	</div>
 </section>
 
@@ -105,12 +122,16 @@
 	.canvas :global(.foot), .canvas :global(.note) { display:none; }
 	.canvas { width:100%; min-width:0; padding:clamp(1.25rem, 2.5vw, 2.25rem); background:var(--card); border-radius:28px; overflow-x:auto; overflow-y:hidden; }
 
+	/* Up to 1040px wide: one column, and each question's chart sits under its text (see `inline`). */
 	@media (max-width: 1040px) {
 		.board { grid-template-columns:1fr; }
-		.graphic { order:-1; z-index:1; height:auto; top:52px; padding:.5rem 0; background:var(--bg); }
-		.steps { margin-top:-2rem; }
-		.steps li, .steps li:first-child { min-height:70vh; align-items:flex-end; padding-bottom:4vh; }
-		.card { padding:1.2rem 1.3rem; background:#1d1d1fe6; border-radius:22px; position:relative; z-index:2; }
-		.canvas > :global(* > *) { min-width:520px; }
+		.steps { padding:0; }
+		.steps li, .steps li:first-child { min-height:0; display:block; margin:0 0 clamp(3.5rem, 9vh, 5rem); }
+		.card { opacity:1; max-width:40rem; }
+		.card p { margin:0 0 1.25rem; }
+	}
+	/* A phone has little width to spare, so the chart box keeps a slimmer frame. */
+	@media (max-width: 560px) {
+		.canvas { padding:1rem; border-radius:22px; }
 	}
 </style>

@@ -122,4 +122,21 @@
 		.pill.push { margin-left:auto; }
 		.cols { grid-template-columns:1fr; }
 	}
+
+	/* A phone is too narrow for the title and the three page links. Keep the links, centred, so every page
+	   stays one tap away. The auto margins centre them; if a very small screen still cannot fit them, the bar
+	   scrolls sideways instead of the page. */
+	@media (max-width: 560px) {
+		.localnav { gap:.5rem; overflow-x:auto; scrollbar-width:none; }
+		.localnav::-webkit-scrollbar { display:none; }
+		.title { display:none; }
+		.pill.ghost { margin-left:0; }
+		.pill.push { margin-left:auto; }
+		.localnav > :last-child { margin-right:auto; }
+	}
+	/* Screens 360px wide or less: smaller links, so all three still fit without the bar scrolling. */
+	@media (max-width: 360px) {
+		.localnav { padding:0 .75rem; gap:.35rem; }
+		.pill { padding:.3rem .5rem; font-size:.65rem; }
+	}
 </style>
