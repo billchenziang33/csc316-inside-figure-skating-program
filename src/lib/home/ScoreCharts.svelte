@@ -2,7 +2,6 @@
 	import { arrive, leave } from '../motion.mjs';
 	import { scrolly } from '../scrolly.mjs';
 	import { levelledElements } from '../data/derived.mjs';
-	import { opensWithQuad } from '../data/story-facts.mjs';
 	import BaseVsPanel from '../charts/BaseVsPanel.svelte';
 	import RotationGoe from '../charts/RotationGoe.svelte';
 	import JumpCounts from '../charts/JumpCounts.svelte';
@@ -13,37 +12,16 @@
 	// and each following the skater the reader picked at the top of the page.
 	let { elements = [], segments = [], skater = '', selectedId = null, onSelect = () => {} } = $props();
 
-	const count = (rows, test) => rows.filter(test).length;
-
 	let jumps = $derived(elements.filter((e) => e.element_group === 'jump'));
 	let levelled = $derived(levelledElements(elements));
 	let programs = $derived(segments.filter((s) => s.skater === skater));
 
-	let quadsLost = $derived(count(jumps.filter(opensWithQuad), (e) => e.goe < 0));
-	let quads = $derived(count(jumps, opensWithQuad));
-	let othersLost = $derived(count(jumps.filter((e) => !opensWithQuad(e)), (e) => e.goe < 0));
-
 	let steps = $derived([
-		{
-			chart: 'S01', title: 'Which jumps do skaters choose?',
-			body: `Every program allows the same number of jumps, so skaters compete on which ones they pick. The toe loop is the favourite: it is the easiest jump to add to the end of a combination.`
-		},
-		{
-			chart: 'S02', title: 'Are more turns always better?',
-			body: `More turns mean a higher base value, but also more ways to go wrong. Points below the zero line lost points with the judges. ${quadsLost} of ${quads} jumps that started with a quad did, against ${othersLost} of ${jumps.length - quads} other jumps.`
-		},
-		{
-			chart: 'S15', title: 'Did the jumps pay off?',
-			body: 'Each dot is one jump: its base value across, its final score up. Above the dashed line, the judges added points (GOE). Below it, they took points away. The ringed dot is the jump you watched.'
-		},
-		{
-			chart: 'S06', title: 'What about spins and steps?',
-			body: 'Spins and step sequences are not counted in turns. Instead the technical panel gives them a level from 1 to 4, and a higher level is worth more. Judges still add or take away points for how well they were done.'
-		},
-		{
-			chart: 'S12', title: `How does it all add up for ${skater}?`,
-			body: 'Technical element points are the first bar. Program components, the artistry marks, add the rest, and any deductions come off.'
-		}
+		{ chart: 'S01', title: 'Which jumps do skaters choose?', body: 'The toe loop is the favourite.' },
+		{ chart: 'S02', title: 'Are more turns always better?', body: 'More turns mean a higher base value, but also more ways to go wrong.' },
+		{ chart: 'S15', title: 'Did the jumps pay off?', body: '' },
+		{ chart: 'S06', title: 'What about spins and steps?', body: 'A higher level is worth more.' },
+		{ chart: 'S12', title: `How does it all add up for ${skater}?`, body: '' }
 	]);
 
 	let chart = $state('S01');
@@ -62,7 +40,7 @@
 				<li data-step={s.chart} class:current={s.chart === chart}>
 					<div class="card">
 						<h3 tabindex="-1">{s.title}</h3>
-						<p>{s.body}</p>
+						{#if s.body}<p>{s.body}</p>{/if}
 					</div>
 				</li>
 			{/each}
