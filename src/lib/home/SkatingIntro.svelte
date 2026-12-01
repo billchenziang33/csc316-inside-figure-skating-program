@@ -1,5 +1,5 @@
 <script>
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { JUMP_TYPES } from '../data/element-glossary.mjs';
 
 	// The opening for newcomers: how figure skating is scored, told in scroll-driven scenes before any 3D.
@@ -78,9 +78,38 @@
 		return () => { cancelAnimationFrame(raf); removeEventListener('scroll', measure); removeEventListener('resize', measure); };
 	});
 
-	// Scene i owns the slice [i/N, (i+1)/N] of the scroll. `local(i)` runs 0→1 across that slice.
+	// Scene i owns the slice [i/N, (i+1)/N] of the scroll, which decides when it fades in and out.
 	const clamp = (v) => Math.min(1, Math.max(0, v));
-	const local = (i) => clamp(progress * SCENES - i);
+
+	// Once a scene is on screen its chart plays through on a clock, so one scroll shows it complete.
+	// `play[i]` runs 0→1 over PLAY_MS and resets when the scene is fully hidden, so it replays on return.
+	const PLAY_MS = 1600;
+	let play = $state(Array(SCENES).fill(0));
+	const goal = Array(SCENES).fill(0);
+	let playRaf = 0, playLast = 0;
+	function playStep(now) {
+		const dt = playLast ? Math.min(64, now - playLast) : 16;
+		playLast = now;
+		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		let moving = false;
+		for (let i = 0; i < SCENES; i++) {
+			if (play[i] === goal[i]) continue;
+			play[i] = goal[i] && !reduce ? Math.min(1, play[i] + dt / PLAY_MS) : goal[i];
+			if (play[i] !== goal[i]) moving = true;
+		}
+		if (moving) playRaf = requestAnimationFrame(playStep);
+		else { playRaf = 0; playLast = 0; }
+	}
+	$effect(() => {
+		for (let i = 0; i < SCENES; i++) {
+			const s = seen(i);
+			if (s > 0.35) goal[i] = 1;
+			else if (s === 0) goal[i] = 0;
+		}
+		if (!playRaf && untrack(() => goal.some((g, i) => g !== play[i]))) playRaf = requestAnimationFrame(playStep);
+	});
+	$effect(() => () => cancelAnimationFrame(playRaf));
+	const local = (i) => play[i];
 	// Visibility of scene i: it fades in at the start of its slice and out at the end (the first never fades in).
 	function seen(i) {
 		const t = progress * SCENES - i;
